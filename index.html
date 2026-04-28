@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Fortissimo — Calendario 2026</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f5f0eb; color: #2d2d2d; min-height: 100vh; }
+
+  .header {
+    background: linear-gradient(135deg, #2d2d2d 0%, #4a3728 100%);
+    color: white;
+    padding: 16px 16px 0;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .logo { font-size: 20px; font-weight: 800; letter-spacing: 2px; color: #d4a843; }
+  .logo span { color: white; }
+  .subtitle { font-size: 11px; color: #a89070; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* Zoom controls */
+  .zoom-controls {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .zoom-btn {
+    width: 32px; height: 32px; border: none; border-radius: 8px;
+    background: rgba(255,255,255,0.15); color: white;
+    font-size: 18px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s; line-height: 1;
+  }
+  .zoom-btn:active { background: rgba(255,255,255,0.35); }
+  .zoom-label {
+    font-size: 11px; color: #a89070; min-width: 30px; text-align: center;
+  }
+
+  .tabs { display: flex; gap: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 10px 20px; border: none; border-radius: 10px 10px 0 0; white-space: nowrap;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; color: #a89070; background: transparent; flex-shrink: 0;
+  }
+  .tab.active { background: #f5f0eb; color: #2d2d2d; }
+  .tab:active:not(.active) { background: rgba(255,255,255,0.15); }
+
+  .container { padding: 12px; max-width: 1200px; margin: 0 auto; }
+
+  /* Zoom wrapper */
+  .zoom-wrapper {
+    transform-origin: top left;
+    transition: transform 0.2s ease;
+  }
+
+  .legend {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    background: white; border-radius: 12px; padding: 10px 14px;
+    margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .dot-sj { background: #4f8ef7; }
+  .dot-bcn { background: #e07b4a; }
+  .dot-both { background: linear-gradient(135deg, #4f8ef7 50%, #e07b4a 50%); }
+  .dot-warn { background: #e53935; }
+
+  .calendar { background: white; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); overflow: hidden; }
+
+  .cal-header {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    background: #2d2d2d; color: #d4a843;
+    font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .cal-header div { padding: 12px 8px; text-align: center; }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+
+  .cal-day {
+    border: 1px solid #f0ebe3; min-height: 100px; padding: 5px;
+    vertical-align: top; position: relative;
+  }
+  .cal-day.empty { background: #faf8f5; }
+  .cal-day.today { background: #fffbf0; }
+  .cal-day.warn-day { background: #fff5f5; }
+
+  .day-num {
+    font-size: 13px; font-weight: 700; color: #888;
+    margin-bottom: 4px; display: flex; align-items: center; gap: 4px;
+  }
+  .day-num.has-events { color: #2d2d2d; }
+  .warn-badge {
+    font-size: 9px; background: #e53935; color: white;
+    border-radius: 4px; padding: 1px 4px; font-weight: 600;
+  }
+
+  .event {
+    font-size: 10px; padding: 2px 5px; border-radius: 5px;
+    margin-bottom: 2px; line-height: 1.4; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .event-sj { background: #dbeafe; color: #1d4ed8; border-left: 3px solid #4f8ef7; }
+  .event-bcn { background: #fde8d8; color: #c2410c; border-left: 3px solid #e07b4a; }
+  .event-note { background: #fef9c3; color: #854d0e; border-left: 3px solid #d4a843; font-style: italic; }
+
+  .month-panel { display: none; }
+  .month-panel.active { display: block; }
+
+  .instructor-key {
+    background: white; border-radius: 12px; padding: 14px 16px;
+    margin-top: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .instructor-key h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 10px; }
+  .instructors { display: flex; flex-wrap: wrap; gap: 8px; }
+  .inst { font-size: 11px; background: #f5f0eb; border-radius: 6px; padding: 3px 8px; }
+  .inst strong { color: #d4a843; }
+
+  @media (max-width: 700px) {
+    .cal-day { min-height: 60px; padding: 3px; }
+    .event { font-size: 9px; padding: 1px 4px; }
+    .day-num { font-size: 11px; }
+    .container { padding: 8px; }
+    .warn-badge { display: none; }
+  }
+
+  /* Tap to expand day */
+  .cal-day { cursor: pointer; transition: background 0.15s; }
+  .cal-day:active { background: #f0f7ff !important; }
+
+  /* Day detail modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5); z-index: 999;
+    align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 20px 20px 0 0;
+    padding: 20px; width: 100%; max-width: 500px;
+    max-height: 80vh; overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .modal-title { font-size: 18px; font-weight: 700; }
+  .modal-close {
+    width: 32px; height: 32px; border: none; background: #f0ebe3;
+    border-radius: 50%; font-size: 18px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+  }
+  .modal-event {
+    padding: 8px 12px; border-radius: 8px; margin-bottom: 6px;
+    font-size: 14px; font-weight: 500;
+  }
+  .modal-event.sj { background: #dbeafe; color: #1d4ed8; border-left: 4px solid #4f8ef7; }
+  .modal-event.bcn { background: #fde8d8; color: #c2410c; border-left: 4px solid #e07b4a; }
+  .modal-event.note { background: #fef9c3; color: #854d0e; border-left: 4px solid #d4a843; }
+  .modal-section { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #999; text-transform: uppercase; margin: 12px 0 6px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="logo">FORTISSIMO <span>ART STUDIO</span></div>
+      <div class="subtitle">Calendario de Talleres 2026</div>
+    </div>
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="changeZoom(-1)" title="Alejar">&#8722;</button>
+      <span class="zoom-label" id="zoom-label">100%</span>
+      <button class="zoom-btn" onclick="changeZoom(1)" title="Acercar">&#43;</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="showMonth('mayo')">Mayo 2026</button>
+    <button class="tab" onclick="showMonth('junio')">Junio 2026</button>
+    <button class="tab" onclick="showMonth('julio')">Julio 2026</button>
+  </div>
+</div>
+
+<div class="container">
+<div class="zoom-wrapper" id="zoom-wrapper">
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot dot-sj"></div> San Juan</div>
+    <div class="legend-item"><div class="legend-dot dot-bcn"></div> Barceloneta</div>
+    <div class="legend-item"><div class="legend-dot dot-warn"></div> D, J y A no disponibles</div>
+    <div class="legend-item" style="color:#888; font-size:11px;">Inicial tras guión = instructor</div>
+  </div>
+
+  <!-- MAYO -->
+  <div class="month-panel active" id="panel-mayo">
+    <div class="calendar">
+      <div class="cal-header">
+        <div>DOM</div><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div>
+      </div>
+      <div class="cal-grid">
+        <!-- Semana 1: May empieza viernes -->
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day">
+          <div class="day-num has-events">1</div>
+          <div class="event event-sj">Mosaico-J</div>
+          <div class="event event-sj">3D Printing-G</div>
+          <div class="event event-sj">Al Fotógrafos-D</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">2</div>
+          <div class="event event-bcn">Avanzado Gral-D</div>
+          <div class="event event-bcn">Alambrado-Ha</div>
+          <div class="event event-bcn">Cricut dia 2-J</div>
+          <div class="event event-bcn">Cost. Muñecas-H</div>
+          <div class="event event-bcn">Mascotas-T</div>
+        </div>
+        <!-- Semana 2 -->
+        <div class="cal-day">
+          <div class="day-num has-events">3</div>
+          <div class="event event-bcn">Cost. Muñecas d2-H</div>
+          <div class="event event-bcn">Caballeros-J</div>
+          <div class="event event-bcn">Unguentos-H</div>
+          <div class="event event-bcn">Sublimación-A</div>
+          <div class="event event-bcn">Podcast-V</div>
+        </div>
+        <div class="cal-day"><div class="day-num">4</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">5</div>
+          <div class="event event-sj">Higiene-H</div>
+          <div class="event event-sj">Henna-J</div>
+          <div class="event event-sj">Cricut-Jo</div>
+        </div>
+        <div class="cal-day"><div class="day-num">6</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">7</div>
+          <div class="event event-sj">3D Printing-AG</div>
+          <div class="event event-sj">Facewash-J</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">8</div>
+          <div class="event event-sj">80s — H,J,A,G</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">9</div>
+          <div class="event event-sj">Bisuteria-Ha</div>
+          <div class="event event-sj">Velas-A</div>
+          <div class="event event-bcn">Cacao-J</div>
+          <div class="event event-bcn">Saponificado Int-H</div>
+          <div class="event event-bcn">Mosaico-G</div>
+          <div class="event event-bcn">Costura ba.-H</div>
+          <div class="event event-bcn">Suncatchers-J</div>
+          <div class="event event-bcn">AI Fotógrafos-D</div>
+        </div>
+        <!-- Semana 3 -->
+        <div class="cal-day">
+          <div class="day-num has-events">10</div>
+          <div class="event event-sj">Foto Basica-D</div>
+          <div class="event event-bcn">Resina-Ha</div>
+          <div class="event event-bcn">Shampoo-J</div>
+          <div class="event event-bcn">Oratoria-A</div>
+          <div class="event event-bcn">Costura ba.-H</div>
+          <div class="event event-bcn">3D Printing-G</div>
+        </div>
+        <div class="cal-day"><div class="day-num">11</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">12</div>
+          <div class="event event-sj">Cricut-Jo</div>
+          <div class="event event-sj">Mascotas-J</div>
+          <div class="event event-sj">Unguentos-H</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">13</div>
+          <div class="event event-note">Harry Potter</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">14</div>
+          <div class="event event-note">Harry Potter</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">15</div>
+          <div class="event event-note">Harry Potter</div>
+        </div>
+        <div class="cal-day"><div class="day-num">16</div></div>
+        <!-- Semana 4 -->
+        <div class="cal-day">
+          <div class="day-num has-events">17</div>
+          <div class="event event-note">Harry Potter</div>
+          <div class="event event-sj">Foto Basica-D</div>
+          <div class="event event-bcn">Cianotipo y Grabado-Ca</div>
+          <div class="event event-bcn">Bordado-H</div>
+          <div class="event event-bcn">Resina-Ha</div>
+          <div class="event event-bcn">Poesia-A</div>
+          <div class="event event-bcn">Cost. int.-H</div>
+          <div class="event event-bcn">3D Printing-G</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">18</div>
+          <div class="event event-note">Harry Potter</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">19</div>
+          <div class="event event-sj">Skincare-J</div>
+          <div class="event event-sj">Bordado-H</div>
+          <div class="event event-sj">Avanzado-D</div>
+        </div>
+        <div class="cal-day"><div class="day-num">20</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">21</div>
+          <div class="event event-sj">Canva-J</div>
+          <div class="event event-sj">Intermedio-D</div>
+          <div class="event event-sj">Costura ba.-H</div>
+          <div class="event event-sj">Alfareria-A</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">22</div>
+          <div class="event event-sj">Muñecas-H</div>
+          <div class="event event-sj">Lociones-J</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">23</div>
+          <div class="event event-sj">Poesia-A</div>
+          <div class="event event-bcn">Photoshop-D</div>
+          <div class="event event-bcn">Bisuteria-J</div>
+          <div class="event event-bcn">Saponificado-H</div>
+          <div class="event event-bcn">Gel Tips-H</div>
+          <div class="event event-bcn">Alfareria-A</div>
+        </div>
+        <!-- Semana 5 -->
+        <div class="cal-day">
+          <div class="day-num has-events">24</div>
+          <div class="event event-sj">Sublimacion-A</div>
+          <div class="event event-sj">Resina-Jo</div>
+          <div class="event event-bcn">Foto Basica-D</div>
+          <div class="event event-bcn">Henna-J</div>
+          <div class="event event-bcn">Gel Tips-H</div>
+          <div class="event event-bcn">Canva-V</div>
+          <div class="event event-bcn">Taza-A</div>
+          <div class="event event-bcn">Saponificado-H</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">25</div>
+          <div class="event event-sj">Mosaico</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">26</div>
+          <div class="event event-sj">Podcast-H</div>
+          <div class="event event-sj">Torno-J</div>
+          <div class="event event-sj">Photoshop-D</div>
+        </div>
+        <div class="cal-day"><div class="day-num">27</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">28</div>
+          <div class="event event-sj">Caballeros-J</div>
+          <div class="event event-sj">Retrato-D</div>
+          <div class="event event-sj">Costura ba. 2-H</div>
+          <div class="event event-sj">Alfareria-A</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">29</div>
+          <div class="event event-sj">Muñecas-H</div>
+          <div class="event event-sj">Produccion-J y D</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">30</div>
+          <div class="event event-sj">Saponificado-H</div>
+          <div class="event event-sj">Cianotipo y Grab-Ca</div>
+          <div class="event event-sj">Taza-A</div>
+          <div class="event event-sj">Alambrado-Ha</div>
+          <div class="event event-sj">Suncatcher-Ha</div>
+          <div class="event event-bcn">Retrato-D</div>
+          <div class="event event-bcn">Lociones-J</div>
+        </div>
+        <!-- Semana 6 -->
+        <div class="cal-day">
+          <div class="day-num has-events">31</div>
+          <div class="event event-sj">Resina 2-Jo</div>
+          <div class="event event-sj">Saponificado-H</div>
+          <div class="event event-sj">Cost. Int.-H</div>
+          <div class="event event-bcn">Foto Basica-D</div>
+          <div class="event event-bcn">Cricut-Jo</div>
+          <div class="event event-bcn">Torno-J</div>
+        </div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JUNIO -->
+  <div class="month-panel" id="panel-junio">
+    <div class="calendar">
+      <div class="cal-header">
+        <div>DOM</div><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div>
+      </div>
+      <div class="cal-grid">
+        <!-- Jun empieza lunes -->
+        <div class="cal-day empty"></div>
+        <div class="cal-day"><div class="day-num">1</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">2</div>
+          <div class="event event-bcn">Muñecas-H</div>
+        </div>
+        <div class="cal-day"><div class="day-num">3</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">4</div>
+          <div class="event event-sj">Geltips-H</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">5</div>
+          <div class="event event-bcn">Mosaico-G</div>
+          <div class="event event-bcn">Suncatcher-Ha</div>
+          <div class="event event-bcn">Taza-A</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">6</div>
+          <div class="event event-bcn">Producción-D</div>
+          <div class="event event-bcn">Sublimación-A</div>
+          <div class="event event-bcn">Podcast-V</div>
+          <div class="event event-bcn">Resina-Ha</div>
+          <div class="event event-bcn">Bisutería-J</div>
+          <div class="event event-bcn">Henna-Jo</div>
+        </div>
+        <!-- Semana 2 -->
+        <div class="cal-day">
+          <div class="day-num has-events">7</div>
+          <div class="event event-sj">Ungüentos-Gr</div>
+          <div class="event event-sj">Cost. int-H</div>
+          <div class="event event-bcn">Avanzado-D</div>
+          <div class="event event-bcn">Cricut-J</div>
+          <div class="event event-bcn">Mascotas-T</div>
+          <div class="event event-bcn">Alambrado-Ha</div>
+        </div>
+        <div class="cal-day"><div class="day-num">8</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">9</div>
+          <div class="event event-bcn">Muñecas-H</div>
+        </div>
+        <div class="cal-day"><div class="day-num">10</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">11</div>
+          <div class="event event-sj">Velas-Gr</div>
+          <div class="event event-sj">Geltips-H</div>
+          <div class="event event-sj">Facewash-J</div>
+          <div class="event event-bcn">3D Printing-G</div>
+        </div>
+        <div class="cal-day warn-day">
+          <div class="day-num has-events">12 <span class="warn-badge">⚠ D,J,A</span></div>
+          <div class="event event-sj">Mosaico-G</div>
+          <div class="event event-sj">Suncatchers-H</div>
+        </div>
+        <div class="cal-day warn-day">
+          <div class="day-num has-events">13 <span class="warn-badge">⚠ D,J,A</span></div>
+          <div class="event event-sj">Higiene-H</div>
+          <div class="event event-sj">Henna-Jo</div>
+          <div class="event event-sj">Canva-V</div>
+          <div class="event event-bcn">Cacao-De</div>
+          <div class="event event-bcn">Caballeros-G</div>
+          <div class="event event-bcn">Unguentos-Gr</div>
+          <div class="event event-bcn">Resina-Ha</div>
+        </div>
+        <!-- Semana 3 -->
+        <div class="cal-day warn-day">
+          <div class="day-num has-events">14 <span class="warn-badge">⚠ D,J,A</span></div>
+          <div class="event event-sj">Cricut-Jo</div>
+          <div class="event event-sj">Mascotas-T</div>
+          <div class="event event-sj">Podcast-V</div>
+          <div class="event event-sj">Mosaico Dia-G</div>
+          <div class="event event-bcn">Cost. Básica-Ha</div>
+          <div class="event event-bcn">Skincare-Gr</div>
+          <div class="event event-bcn">Bordado-H</div>
+        </div>
+        <div class="cal-day"><div class="day-num">15</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">16</div>
+          <div class="event event-sj">Cost. Básica-Ha</div>
+          <div class="event event-sj">Poesía-A</div>
+          <div class="event event-sj">Bordado-H</div>
+        </div>
+        <div class="cal-day"><div class="day-num">17</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">18</div>
+          <div class="event event-sj">Torno-J</div>
+          <div class="event event-sj">Intermedio-D</div>
+          <div class="event event-sj">Muñecas-H</div>
+          <div class="event event-bcn">3D Printing-G</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">19</div>
+          <div class="event event-sj">Mosaico-G</div>
+          <div class="event event-sj">Taza-A</div>
+          <div class="event event-bcn">Gel Tips-H</div>
+          <div class="event event-bcn">Photoshop-D</div>
+          <div class="event event-bcn">Torno-J</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">20</div>
+          <div class="event event-sj">3D Printing-G</div>
+          <div class="event event-sj">Foto Básica-D</div>
+          <div class="event event-sj">Bisutería-Ha</div>
+          <div class="event event-sj">Resina-Jo</div>
+          <div class="event event-sj">Shampoo-J</div>
+          <div class="event event-bcn">Saponificado Int-H</div>
+          <div class="event event-bcn">Oratoria-A</div>
+          <div class="event event-bcn">Velas-Gr</div>
+          <div class="event event-bcn">Canva-V</div>
+        </div>
+        <!-- Semana 4 -->
+        <div class="cal-day">
+          <div class="day-num has-events">21</div>
+          <div class="event event-sj">Oratoria-A</div>
+          <div class="event event-sj">Skincare-Gr</div>
+          <div class="event event-sj">Lociones-J</div>
+          <div class="event event-sj">Cricut-Jo</div>
+          <div class="event event-bcn">Lociones-J</div>
+          <div class="event event-bcn">Intermedio-D</div>
+          <div class="event event-bcn">Cost. Básica-Ha</div>
+          <div class="event event-bcn">Higiene-H</div>
+          <div class="event event-note">BCN: Alfareria tentativo</div>
+        </div>
+        <div class="cal-day"><div class="day-num">22</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">23</div>
+          <div class="event event-sj">Cost. Básica-Ha</div>
+          <div class="event event-note">SJ: Alfarería tentativo</div>
+          <div class="event event-bcn">Cost. Int.-H</div>
+        </div>
+        <div class="cal-day"><div class="day-num">24</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">25</div>
+          <div class="event event-sj">Muñecas-H</div>
+          <div class="event event-sj">Caballeros-Gr</div>
+          <div class="event event-sj">Retrato-D</div>
+          <div class="event event-sj">Lociones-J</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">26</div>
+          <div class="event event-sj">Mosaicos-G</div>
+          <div class="event event-sj">Photoshop-D</div>
+          <div class="event event-bcn">Gel Tips-H</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">27</div>
+          <div class="event event-sj">3D Printing-G</div>
+          <div class="event event-sj">Foto Básica-D</div>
+          <div class="event event-sj">Saponificado-H</div>
+          <div class="event event-sj">Sublimación-A</div>
+          <div class="event event-sj">Resina dia 2-Jo</div>
+          <div class="event event-bcn">Shampoo-J</div>
+          <div class="event event-bcn">Cianotipo y Grab-Ca</div>
+          <div class="event event-bcn">Saponificado-Gr</div>
+        </div>
+        <!-- Semana 5 -->
+        <div class="cal-day">
+          <div class="day-num has-events">28</div>
+          <div class="event event-sj">Cianotipo y Grab-Ca</div>
+          <div class="event event-sj">Saponificado d2-H</div>
+          <div class="event event-sj">Alambrado-Ha</div>
+          <div class="event event-bcn">Saponificado-Gr</div>
+          <div class="event event-bcn">Poesia-A</div>
+          <div class="event event-bcn">Facewash-J</div>
+          <div class="event event-bcn">Cricut-Jo</div>
+          <div class="event event-bcn">Foto Basica-D</div>
+          <div class="event event-note">BCN: Alfareria tentativo</div>
+        </div>
+        <div class="cal-day"><div class="day-num">29</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">30</div>
+          <div class="event event-sj">Avanzado-D</div>
+          <div class="event event-note">SJ: Alfarería tentativo</div>
+          <div class="event event-bcn">Cost. Int.-H</div>
+        </div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JULIO -->
+  <div class="month-panel" id="panel-julio">
+    <div class="calendar">
+      <div class="cal-header">
+        <div>DOM</div><div>LUN</div><div>MAR</div><div>MIÉ</div><div>JUE</div><div>VIE</div><div>SÁB</div>
+      </div>
+      <div class="cal-grid">
+        <!-- Jul empieza miércoles -->
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day empty"></div>
+        <div class="cal-day"><div class="day-num">1</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">2</div>
+          <div class="event event-sj">Produccion-D</div>
+          <div class="event event-sj">Cost. Int.-H</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">3</div>
+          <div class="event event-sj">Mosaico-G</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">4</div>
+          <div class="event event-sj">Unguentos-H</div>
+          <div class="event event-sj">Oratoria-A</div>
+          <div class="event event-sj">Skincare-J</div>
+          <div class="event event-bcn">Retrato-D</div>
+          <div class="event event-bcn">Mascotas-T</div>
+          <div class="event event-bcn">Unguentos-Gr</div>
+          <div class="event event-bcn">Mosaico-G</div>
+          <div class="event event-bcn">Muñecas-Ha</div>
+        </div>
+        <!-- Semana 2 -->
+        <div class="cal-day">
+          <div class="day-num has-events">5</div>
+          <div class="event event-sj">Velas-Gr</div>
+          <div class="event event-sj">Higiene-H</div>
+          <div class="event event-sj">Henna-J</div>
+          <div class="event event-bcn">Cricut dia 2-Jo</div>
+          <div class="event event-bcn">Foto Basica-D</div>
+          <div class="event event-bcn">Bisuteria-Ha</div>
+        </div>
+        <div class="cal-day"><div class="day-num">6</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">7</div>
+          <div class="event event-sj">Gel Tips-H</div>
+          <div class="event event-sj">Cricut-Jo</div>
+        </div>
+        <div class="cal-day"><div class="day-num">8</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">9</div>
+          <div class="event event-sj">Shampoo-J</div>
+          <div class="event event-sj">Cost. Int.-H</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">10</div>
+          <div class="event event-sj">Intermedio-D</div>
+          <div class="event event-sj">Mosaico-G</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">11</div>
+          <div class="event event-sj">Henna-Jo</div>
+          <div class="event event-sj">Podcast-V</div>
+          <div class="event event-sj">Mosaico Am y Pm-T</div>
+          <div class="event event-bcn">Foto Avanzado-D</div>
+          <div class="event event-bcn">Sublimacion-Al</div>
+          <div class="event event-bcn">3D Printing-G</div>
+          <div class="event event-bcn">Muñecas-Ha</div>
+        </div>
+        <!-- Semana 3 -->
+        <div class="cal-day">
+          <div class="day-num has-events">12</div>
+          <div class="event event-sj">Cost. Basica-Ha</div>
+          <div class="event event-bcn">Caballeros-G</div>
+          <div class="event event-bcn">Resina-Jo</div>
+          <div class="event event-bcn">Henna-J</div>
+          <div class="event event-bcn">Velas comida-Gr</div>
+          <div class="event event-bcn">Podcast-V</div>
+        </div>
+        <div class="cal-day"><div class="day-num">13</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">14</div>
+          <div class="event event-sj">Gel Tips-H</div>
+          <div class="event event-sj">Cricut-Jo</div>
+        </div>
+        <div class="cal-day"><div class="day-num">15</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">16</div>
+          <div class="event event-sj">Poesia-A</div>
+          <div class="event event-sj">Torno-J</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">17</div>
+          <div class="event event-sj">Retrato-D</div>
+          <div class="event event-sj">Mosaico-G</div>
+          <div class="event event-bcn">Gel Tips-H</div>
+          <div class="event event-bcn">Suncatchers-Ha</div>
+          <div class="event event-bcn">Photoshop-V</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">18</div>
+          <div class="event event-sj">Retrato-D</div>
+          <div class="event event-sj">Mosaico-G</div>
+          <div class="event event-bcn">Alambrado-Ha</div>
+          <div class="event event-bcn">Skincare-Gr</div>
+          <div class="event event-bcn">3D Printing-G</div>
+          <div class="event event-bcn">Tazas-A</div>
+          <div class="event event-bcn">Foto Basica-V</div>
+        </div>
+        <!-- Semana 4 -->
+        <div class="cal-day">
+          <div class="day-num has-events">19</div>
+          <div class="event event-sj">Caballeros-G</div>
+          <div class="event event-sj">Cianotipo y Grab-Ca</div>
+          <div class="event event-sj">Cost. Basica-Ha</div>
+          <div class="event event-bcn">Intermedio-D</div>
+          <div class="event event-bcn">Lociones-J</div>
+          <div class="event event-bcn">Resina-Jo</div>
+          <div class="event event-bcn">Oratoria-A</div>
+          <div class="event event-bcn">Velas comida-Gr</div>
+          <div class="event event-bcn">Torno-J</div>
+          <div class="event event-bcn">Canva-A</div>
+        </div>
+        <div class="cal-day"><div class="day-num">20</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">21</div>
+          <div class="event event-sj">3D Printing-G</div>
+          <div class="event event-sj">Bisuteria-Jo</div>
+          <div class="event event-bcn">Costura Basica-Ha</div>
+        </div>
+        <div class="cal-day"><div class="day-num">22</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">23</div>
+          <div class="event event-sj">Lociones-J</div>
+          <div class="event event-sj">Alfareria-A</div>
+          <div class="event event-bcn">Costura Int.-H</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">24</div>
+          <div class="event event-sj">Sublimacion-A</div>
+          <div class="event event-sj">Photoshop-V</div>
+          <div class="event event-bcn">Gel Tips-H</div>
+          <div class="event event-bcn">Mosaico-G</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">25</div>
+          <div class="event event-sj">Mosaico Am-G</div>
+          <div class="event event-sj">Resina-Ha</div>
+          <div class="event event-sj">Muñecas-Ha</div>
+          <div class="event event-bcn">Saponificado-H</div>
+          <div class="event event-bcn">Cricut-Jo</div>
+          <div class="event event-bcn">Higiene-Gr</div>
+          <div class="event event-bcn">Alfareria-A</div>
+          <div class="event event-bcn">Foto Basica-V</div>
+        </div>
+        <!-- Semana 5 -->
+        <div class="cal-day">
+          <div class="day-num has-events">26</div>
+          <div class="event event-sj">Foto Basica-V</div>
+          <div class="event event-sj">Alambrado-Ha</div>
+          <div class="event event-bcn">Shampoo-J</div>
+          <div class="event event-bcn">Cianotipo y Grab-Ca</div>
+          <div class="event event-bcn">Saponificado-H</div>
+          <div class="event event-bcn">Poesia-A</div>
+          <div class="event event-bcn">Velas-Gr</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">27</div>
+          <div class="event event-sj">Saponificado-Gr</div>
+        </div>
+        <div class="cal-day">
+          <div class="day-num has-events">28</div>
+          <div class="event event-sj">Saponificado-Gr</div>
+          <div class="event event-sj">3D Printing-G</div>
+          <div class="event event-bcn">Costura Basica-Ha</div>
+        </div>
+        <div class="cal-day"><div class="day-num">29</div></div>
+        <div class="cal-day">
+          <div class="day-num has-events">30</div>
+          <div class="event event-sj">Alfareria-A</div>
+          <div class="event event-sj">Avanzado-D</div>
+          <div class="event event-bcn">Costura Int.-H</div>
+        </div>
+        <div class="cal-day"><div class="day-num">31</div></div>
+        <div class="cal-day empty"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /zoom-wrapper -->
+
+  <div class="instructor-key">
+    <h4>Leyenda de instructores</h4>
+    <div class="instructors">
+      <div class="inst"><strong>J</strong> Jomarys</div>
+      <div class="inst"><strong>H</strong> Herika</div>
+      <div class="inst"><strong>Ha</strong> Hara</div>
+      <div class="inst"><strong>D</strong> Daniel</div>
+      <div class="inst"><strong>V</strong> Valeria</div>
+      <div class="inst"><strong>G</strong> Giova</div>
+      <div class="inst"><strong>A</strong> Abimelec</div>
+      <div class="inst"><strong>De</strong> Dereck</div>
+      <div class="inst"><strong>Jo</strong> Joselys</div>
+      <div class="inst"><strong>Gr</strong> Greishka</div>
+      <div class="inst"><strong>Ca</strong> Cataamar</div>
+      <div class="inst"><strong>Al</strong> Alex (SJ)</div>
+      <div class="inst"><strong>T</strong> Tamar</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title"></div>
+      <button class="modal-close" onclick="closeModalBtn()">&#10005;</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+let currentZoom = 100;
+const zoomSteps = [60, 70, 80, 90, 100, 110, 125, 150, 175, 200];
+let zoomIdx = 4;
+
+function changeZoom(dir) {
+  zoomIdx = Math.max(0, Math.min(zoomSteps.length - 1, zoomIdx + dir));
+  currentZoom = zoomSteps[zoomIdx];
+  const w = document.getElementById('zoom-wrapper');
+  w.style.transform = `scale(${currentZoom/100})`;
+  w.style.width = `${10000/currentZoom}%`;
+  document.getElementById('zoom-label').textContent = currentZoom + '%';
+}
+
+function showMonth(m) {
+  document.querySelectorAll('.month-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + m).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// Month names for modal
+const activeMonth = () => {
+  const p = document.querySelector('.month-panel.active');
+  if (!p) return '';
+  return p.id.replace('panel-','').charAt(0).toUpperCase() + p.id.replace('panel-','').slice(1);
+};
+
+const DAYS_ES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+
+function openDay(dayEl) {
+  const num = dayEl.querySelector('.day-num');
+  if (!num || dayEl.classList.contains('empty')) return;
+  const dayNum = num.textContent.replace(/[^0-9]/g,'').trim();
+  if (!dayNum) return;
+
+  const events = Array.from(dayEl.querySelectorAll('.event'));
+  if (events.length === 0) return;
+
+  const sj = events.filter(e => e.classList.contains('event-sj'));
+  const bcn = events.filter(e => e.classList.contains('event-bcn'));
+  const note = events.filter(e => e.classList.contains('event-note'));
+
+  let html = '';
+  if (note.length) {
+    html += `<div class="modal-section">Especial</div>`;
+    note.forEach(e => html += `<div class="modal-event note">${e.textContent}</div>`);
+  }
+  if (sj.length) {
+    html += `<div class="modal-section">San Juan</div>`;
+    sj.forEach(e => html += `<div class="modal-event sj">${e.textContent}</div>`);
+  }
+  if (bcn.length) {
+    html += `<div class="modal-section">Barceloneta</div>`;
+    bcn.forEach(e => html += `<div class="modal-event bcn">${e.textContent}</div>`);
+  }
+
+  document.getElementById('modal-title').textContent = dayNum + ' ' + activeMonth() + ' 2026';
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').classList.remove('open');
+}
+function closeModalBtn() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// Attach click to all cal-days
+document.querySelectorAll('.cal-day:not(.empty)').forEach(d => {
+  d.addEventListener('click', () => openDay(d));
+});
+</script>
+</body>
+</html>
